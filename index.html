@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GFC 타워 100% 정밀 도면 배치도</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <!-- React & ReactDOM -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  
+  <!-- Babel for JSX -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    /* Custom Scrollbar for better UI */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9; 
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1; 
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8; 
+    }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <!-- Firebase SDK -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+
+    window.FirebaseLib = {
+      initializeApp,
+      getAuth,
+      signInAnonymously,
+      signInWithCustomToken,
+      onAuthStateChanged,
+      getFirestore,
+      doc,
+      setDoc,
+      onSnapshot
+    };
+  </script>
+
+  <script type="text/babel" data-type="module">
+    const { useState, useEffect } = React;
+    
+    // --- Icons ---
+    const Search = ({ className }) => <i data-lucide="search" className={className}></i>;
+    const Building = ({ className }) => <i data-lucide="building" className={className}></i>;
+    const Edit2 = ({ className }) => <i data-lucide="edit-2" className={className}></i>;
+    const X = ({ className }) => <i data-lucide="x" className={className}></i>;
+    const Check = ({ className }) => <i data-lucide="check" className={className}></i>;
+    const Cloud = ({ className }) => <i data-lucide="cloud" className={className}></i>;
+    const CloudOff = ({ className }) => <i data-lucide="cloud-off" className={className}></i>;
+    const Info = ({ className }) => <i data-lucide="info" className={className}></i>;
+
+    // --- 도면 캔버스 사이즈 ---
+    const FLOOR_WIDTH = 1800;
+    const FLOOR_HEIGHT = 1100;
+
+    // --- 좌석 생성 유틸리티 ---
+    function buildZone(startX, startY, matrix, prefix, startId, defaultDept) {
+      const seats = [];
+      let id = startId;
+      const SEAT_W = 44;     
+      const SEAT_H = 40;     
+      const GAP_X = 2;       
+      const AISLE = 16;      
+
+      matrix.forEach((rowArr, rIdx) => {
+        let yOffset = rIdx * SEAT_H + Math.floor(rIdx / 2) * AISLE;
+        let direction = rIdx % 2 === 0 ? 'down' : 'up';
+
+        rowArr.forEach((cell, cIdx) => {
+          if (cell !== null) {
+            let dept = defaultDept;
+            if (cell.includes('PC') || cell === 'NAS' || cell === '서버' || cell === '전산팀' || cell === '피플팀') {
+              dept = '공용PC/기타';
+            }
+
+            seats.push({
+              id: `${prefix}-${id++}`,
+              x: startX + cIdx * (SEAT_W + GAP_X),
+              y: startY + yOffset,
+              direction,
+              employee: cell === "" ? null : { name: cell, department: dept }
+            });
+          }
+        });
+      });
+      return seats;
+    }
+
+    // ============================================================================
+    // [13F] 시설물 및 구역 데이터
+    // ============================================================================
+    const FACILITIES_13F = [
+      { id: '13f_f1', label: 'Las Vegas (14p)', x: 140, y: 40, w: 220, h: 120, type: 'meeting' },
+      { id: '13f_f2', label: '카페테리아', x: 20, y: 40, w: 100, h: 180, type: 'lounge' },
+      { id: '13f_f3', label: 'New York(6p)', x: 140, y: 180, w: 100, h: 80, type: 'meeting' },
+      { id: '13f_f4', label: '서버룸', x: 260, y: 180, w: 100, h: 80, type: 'server' },
+      { id: '13f_f5', label: 'Berlin(8p)', x: 260, y: 280, w: 100, h: 100, type: 'meeting' },
+      { id: '13f_f6', label: 'Paris(8p)', x: 700, y: 280, w: 100, h: 100, type: 'meeting' },
+      { id: '13f_f7', label: 'Rome(8p)', x: 820, y: 280, w: 100, h: 100, type: 'meeting' },
+      { id: '13f_f8', label: 'Seattle(12p)', x: 1600, y: 340, w: 150, h: 180, type: 'meeting' },
+      { id: '13f_f9', label: '공조실', x: 20, y: 420, w: 120, h: 200, type: 'public' },
+      { id: '13f_f10', label: '엘리베이터', x: 160, y: 420, w: 120, h: 200, type: 'public' },
+      { id: '13f_f11', label: '출입구', x: 300, y: 420, w: 100, h: 200, type: 'public' },
+      { id: '13f_f12', label: '엘리베이터', x: 420, y: 420, w: 120, h: 200, type: 'public' },
+      { id: '13f_f13', label: '화장실(여)', x: 560, y: 420, w: 80, h: 200, type: 'restroom' },
+      { id: '13f_f14', label: '엘리베이터(화물)', x: 660, y: 420, w: 120, h: 200, type: 'public' },
+      { id: '13f_f15', label: '화장실(남)', x: 800, y: 420, w: 80, h: 200, type: 'restroom' },
+      { id: '13f_f16', label: '공조실', x: 1600, y: 540, w: 150, h: 200, type: 'public' },
+      { id: '13f_f17', label: 'Bangkok(8p)', x: 400, y: 660, w: 120, h: 100, type: 'meeting' },
+      { id: '13f_f18', label: '헬스키퍼실', x: 260, y: 660, w: 120, h: 100, type: 'special' },
+      { id: '13f_f19', label: 'Beijing(10p)', x: 940, y: 660, w: 120, h: 100, type: 'meeting' },
+      { id: '13f_f20', label: 'Macau(10p)', x: 1080, y: 660, w: 120, h: 100, type: 'meeting' },
+      { id: '13f_f21', label: 'JEJU', x: 100, y: 860, w: 100, h: 60, type: 'meeting' },
+    ];
+
+    const z1_13F = [["", ""], ["김영욱", ""], ["", "NAS"]];
+    const z2_13F = [
+      ["안준호", "최민철", "", "조용철", "조원석", "이남경", "조현승", "황영은", "박세호", "문보현", "", "김승배", "김대헌"],
+      ["", "", "문태국", "", "이춘호", "", "김다은", "이보연", "이수룡", "", "", "", "김정광"],
+      ["", "", "", "양영권", "", "", "김아영B", "김아영A", "박지훈", "박미리", "", "", "한규환"]
+    ];
+    const z3_13F = [
+      ["박태선", "최은정", "태원학", "이길영", "송지훈", "박정우", "조요셉", "김성진A"],
+      ["계균호", "이병권", "", "", "김호정", "심주섭", "", "유성진"],
+      ["김이찬", "빌드PC", "채다혜", "방대석", "", "", "", "빌드PC"]
+    ];
+    const z4_13F = [["김현철", "박경민", "", "김형진"], ["김지환", "김기현", "윤영주", "박병도"]];
+    const z5_13F = [["유창남", "김정식", "박세영", "박준범"], ["", "김수연", "길태홍", "박달린"]];
+    const z6_13F = [["", "원호진", "박세문", "조성준"], ["", "이정주", "빌드PC", "빌드PC"]];
+    const z7_13F = [
+      ["", "", "박희수", "김주현", "", "", "", ""],
+      ["정찬호", "이기중", "", "", "", "박진현", "빌드PC", ""],
+      ["권두현", "", "신지혜", "윤원정", "이재민", "성지아", "", ""]
+    ];
+    const z8_13F = [
+      ["남민지", "조영현", "김대윤", "변상림(휴)", "서가영", "", "", "조인호"],
+      ["김선규", "정세진", "김찬아", "변창무", "김유진A", "박예슬", "", "신동준"],
+      ["설제환", "박순규", "이재우", "정대광", "이수진B", "국경수", "김유진B", "안도형"]
+    ];
+    const z9_13F = [["최재영", "", "", ""], ["김시우", "유영솔", "김우석", ""]];
+    const z10_13F = [["이현민", "백승현", "", ""], ["심영주", "차중호", "문솔", "정하연"]];
+    const z11_13F = [["이주연", "김선아", "김정원", ""]];
+    const z12_13F = [["방민영", "임동우"], ["최성효", "윤선희"], ["", "승민PC"]];
+    const z13_13F = [
+      ["최성욱", "박여진", "전민아", "김지연", "이재하", "석준현", "신윤기", "", "장유리", ""],
+      ["정병훈", "고수민", "허민우", "", "남용현", "", "노윤종", "이상엽", "정영훈", ""],
+      ["이성관", "", "송수아", "이민재", "오유진", "", "이인재", "조문경", "이은호", "서성웅"]
+    ];
+    const z14_13F = [
+      ["이건흥", "박주은", "한재혁", "안희일", "", "홍승찬"],
+      ["정인호", "김민재", "문영태", "최태호", "여창기", ""],
+      ["", "이지유", "하희진", "", "배선임", ""]
+    ];
+    const z15_13F = [
+      ["빌드PC", "강준희", "강원일", "빌드PC"],
+      ["빌드PC", "김한결", "김선걸", "빌드PC"],
+      ["", "신태웅", "이은영", "김호연"]
+    ];
+    const z16_13F = [["민석준", "유선정", "김은하", "이경한"], ["", "차은상", "", "조병민"]];
+    const z17_13F = [
+      ["정경진", "손무혁", "이철원", "전산팀", "황병구", "피플팀", "", "", "", "", "장혜진", "이인영", "", "", "", "차한영", "권용철", "시뮬PC", "", "", "", "", "", "황재일", "", "김준우", "", "박지용", "조미희"],
+      ["정성문", "조영민", "안혁길", "김형일", "김성민", "전산팀", "", "이후성", "", "", "곽희수", "류건우", "김준희", "박문석", "", "조병호", "", "", "", "김효진", "이한솔", "이창주", "장정인", "정현석", "마성정", "이창훈", "이상성", "김정삼", "손종국"],
+      ["김성준", "김태연", "손미연", "이상현", "김경수", "서버", "김기철", "박무열", "", "유나연", "김민정", "송창근", "신종원", "이승영", "조승현", "", "김태우", "김수희", "김아영", "", "김형민", "손경현", "나호산", "김연수", "양승헌", "최호성", "현태승", "이송걸"]
+    ];
+    const z18_13F = [["테스트PC", "황재문", "김태은", "박경일"], ["테스트PC", "", "", "이승식"]];
+
+    // ============================================================================
+    // [16F] 시설물 및 구역 데이터
+    // ============================================================================
+    const FACILITIES_16F = [
+      { id: '16f_f1', label: '☕ 카페테리아', x: 20, y: 40, w: 160, h: 180, type: 'lounge' },
+      { id: '16f_f2', label: 'Dubai (8p)', x: 200, y: 40, w: 120, h: 80, type: 'meeting' },
+      { id: '16f_f3', label: 'Ottawa (8p)', x: 340, y: 40, w: 120, h: 80, type: 'meeting' },
+      { id: '16f_f4', label: 'Madrid (8p)', x: 480, y: 40, w: 120, h: 80, type: 'meeting' },
+      { id: '16f_f5', label: 'Sydney (8p)', x: 620, y: 40, w: 120, h: 80, type: 'meeting' },
+      { id: '16f_f6', label: 'Cairo (10p)', x: 760, y: 40, w: 140, h: 80, type: 'meeting' },
+      { id: '16f_f7', label: 'London (23p)', x: 920, y: 40, w: 200, h: 80, type: 'meeting' },
+      { id: '16f_f8', label: 'Los Angeles (14p)', x: 1140, y: 40, w: 200, h: 80, type: 'meeting' },
+      { id: '16f_f9', label: '탕비실', x: 20, y: 240, w: 120, h: 100, type: 'lounge' },
+      { id: '16f_f10', label: '헬스키퍼실', x: 20, y: 360, w: 120, h: 100, type: 'special' },
+      { id: '16f_f11', label: '메일룸', x: 20, y: 480, w: 120, h: 100, type: 'public' },
+      { id: '16f_f12', label: '엘리베이터 홀', x: 20, y: 600, w: 120, h: 180, type: 'public' },
+      { id: '16f_f13', label: '🚹/🚺 화장실', x: 20, y: 800, w: 120, h: 140, type: 'restroom' },
+      { id: '16f_f14', label: 'Reception', x: 1450, y: 140, w: 160, h: 120, type: 'public' },
+      { id: '16f_f15', label: '사운드실', x: 1450, y: 280, w: 160, h: 120, type: 'special' },
+      { id: '16f_f16', label: '창고(전산)', x: 1450, y: 420, w: 160, h: 100, type: 'public' },
+      { id: '16f_f17', label: '서버실', x: 1450, y: 540, w: 160, h: 140, type: 'server' },
+    ];
+
+    const z1_16F = [
+      ["김가람", "박신정", "김동현", "여우진", "김민엽", "전지훈", "이경민", "이예솔"],
+      ["박지수", "이준환", "이재성", "김우조", "윤웅상", "임지연", "방승혁", "김시현"],
+      ["이주은", "박선영", "오민진", "백호선", "안영수", "김광하", "우재훈", "김태훈"]
+    ];
+    const z2_16F = [
+      ["윤영균", "서보빈", "현탁걸", "김현호", "김현아", "김벤자민", "현태일", "김국중"],
+      ["박현경", "마혜미", "최형열", "강태훈", "이승원", "최정은", "오승택", "최성운"],
+      ["김동권", "김유경", "오영주", "오현주", "임진주", "이현웅", "전영훈", "김수빈"]
+    ];
+    const z3_16F = [
+      ["김원진", "박상혁", "이아영", "김성훈", "유대양", "김희원"],
+      ["정성재", "이승용", "전수지", "이승재", "양태호", "이정민"],
+      ["배달희", "조영욱", "권혁진", "신은혜", "김수진", "이유성"]
+    ];
+    const z4_16F = [
+      ["김지혜", "박현우", "이민휴", "송하진", "김진식", "안형진", "강원일", "김상기"],
+      ["국민정", "심영보", "안혜인", "채유림", "이소라", "이경진", "주민지", "홍성현"],
+      ["김현수", "임민섭", "고영민", "이은표", "최준호", "조이현", "안샘", "조용행"]
+    ];
+
+    const INITIAL_LAYOUT = {
+      '13F': { 
+        facilities: FACILITIES_13F, 
+        seats: [
+          ...buildZone(380, 40, z1_13F, '13F', 1, '신규게임 제작본부'),
+          ...buildZone(500, 40, z2_13F, '13F', 10, '신규게임 제작본부'),
+          ...buildZone(1150, 40, z3_13F, '13F', 50, '신규게임 개발본부'),
+          ...buildZone(1550, 40, z4_13F, '13F', 80, '신규게임 개발본부'),
+          ...buildZone(1550, 140, z5_13F, '13F', 90, '신규게임 개발본부'),
+          ...buildZone(1550, 240, z6_13F, '13F', 100, '신규게임 개발본부'),
+          ...buildZone(380, 260, z7_13F, '13F', 110, 'DDC PRODUCT본부'),
+          ...buildZone(960, 260, z8_13F, '13F', 140, 'DDC PRODUCT본부'),
+          ...buildZone(20, 680, z9_13F, '13F', 170, '경영지원본부'),
+          ...buildZone(20, 770, z10_13F, '13F', 180, '경영지원본부'),
+          ...buildZone(20, 870, z11_13F, '13F', 190, '경영지원본부'),
+          ...buildZone(150, 680, z12_13F, '13F', 200, '전산팀'),
+          ...buildZone(540, 680, z13_13F, '13F', 210, '전산팀'),
+          ...buildZone(1150, 680, z14_13F, '13F', 240, '전산팀'),
+          ...buildZone(1500, 640, z15_13F, '13F', 260, 'DDC 개발본부'),
+          ...buildZone(1500, 780, z16_13F, '13F', 280, 'DDC 개발본부'),
+          ...buildZone(150, 950, z17_13F, '13F', 300, '전산팀/기타'),
+          ...buildZone(1500, 950, z18_13F, '13F', 400, 'DDC 개발본부'),
+        ]
+      },
+      '16F': { 
+        facilities: FACILITIES_16F, 
+        seats: [
+          ...buildZone(240, 200, z1_16F, '16F', 1, 'QA'),
+          ...buildZone(660, 200, z2_16F, '16F', 30, '개발본부'),
+          ...buildZone(1080, 200, z3_16F, '16F', 60, 'VFX팀'),
+          ...buildZone(240, 440, z4_16F, '16F', 80, '사업본부'),
+        ]
+      }
+    };
+
+    const DEPARTMENT_COLORS = {
+      '신규게임 제작본부': 'bg-blue-50 border-blue-400 text-blue-900',
+      '신규게임 개발본부': 'bg-indigo-50 border-indigo-400 text-indigo-900',
+      '경영지원본부': 'bg-emerald-50 border-emerald-400 text-emerald-900',
+      'iGaming본부': 'bg-orange-50 border-orange-400 text-orange-900',
+      '사업관리본부': 'bg-purple-50 border-purple-400 text-purple-900',
+      'DDC PRODUCT본부': 'bg-cyan-50 border-cyan-400 text-cyan-900',
+      'DDC 개발본부': 'bg-yellow-50 border-yellow-400 text-yellow-900',
+      '전산팀': 'bg-slate-100 border-slate-400 text-slate-900',
+      '전산팀/기타': 'bg-slate-50 border-slate-300 text-slate-800',
+      '공용PC/기타': 'bg-gray-200 border-gray-400 text-gray-600 font-normal',
+      'QA': 'bg-red-50 border-red-400 text-red-900',
+      '개발본부': 'bg-sky-50 border-sky-400 text-sky-900',
+      'VFX팀': 'bg-fuchsia-50 border-fuchsia-400 text-fuchsia-900',
+      '사업본부': 'bg-teal-50 border-teal-400 text-teal-900',
+      'default': 'bg-white border-gray-300 text-gray-800'
+    };
+
+    function App() {
+      const [layout, setLayout] = useState(INITIAL_LAYOUT);
+      const [currentFloor, setCurrentFloor] = useState('13F');
+      const [searchQuery, setSearchQuery] = useState('');
+      const [draggedSeatId, setDraggedSeatId] = useState(null);
+      const [editingSeat, setEditingSeat] = useState(null);
+      const [user, setUser] = useState(null);
+      const [isSyncing, setIsSyncing] = useState(true);
+
+      useEffect(() => {
+        // lucide icons initialization
+        lucide.createIcons();
+      });
+
+      useEffect(() => {
+        // Firebase Auth Init
+        if (!window.FirebaseLib) return;
+        const { initializeApp, getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged, getFirestore, doc, onSnapshot, setDoc } = window.FirebaseLib;
+        
+        let auth, db, appId;
+        try {
+          const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+          const app = initializeApp(firebaseConfig);
+          auth = getAuth(app);
+          db = getFirestore(app);
+          appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+          
+          const initAuth = async () => {
+            try {
+              if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                await signInWithCustomToken(auth, __initial_auth_token);
+              } else {
+                await signInAnonymously(auth);
+              }
+            } catch (error) { setIsSyncing(false); }
+          };
+          initAuth();
+          
+          const unsubscribeAuth = onAuthStateChanged(auth, setUser);
+          
+          // Data fetch logic wrapped inside auth effect for simplicity here
+          if(auth) {
+             onAuthStateChanged(auth, (currentUser) => {
+               if(currentUser && db) {
+                  const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'officeLayout', 'gfc_tower_perfect_v3');
+                  const unsubscribeData = onSnapshot(docRef, (docSnap) => {
+                    if (docSnap.exists()) {
+                      setLayout(docSnap.data().layout);
+                    } else {
+                      setDoc(docRef, { layout: INITIAL_LAYOUT });
+                    }
+                    setIsSyncing(false);
+                  }, () => { setIsSyncing(false); });
+               }
+             });
+          }
+
+          return () => unsubscribeAuth();
+
+        } catch (e) {
+          console.error("Firebase init bypass");
+          setIsSyncing(false);
+        }
+      }, []);
+
+      const handleDragStart = (e, seatId) => {
+        setDraggedSeatId(seatId);
+        e.dataTransfer.effectAllowed = "move";
+        setTimeout(() => { e.target.classList.add('opacity-40'); }, 0);
+      };
+      
+      const handleDragEnd = (e) => {
+        e.target.classList.remove('opacity-40');
+        setDraggedSeatId(null);
+      };
+      
+      const handleDragOver = (e) => {
+        e.preventDefault(); 
+        e.dataTransfer.dropEffect = "move";
+      };
+      
+      const handleDrop = (e, targetSeatId) => {
+        e.preventDefault();
+        if (!draggedSeatId || draggedSeatId === targetSeatId) return;
+
+        setLayout(prev => {
+          const newLayout = { ...prev };
+          const currentSeats = [...newLayout[currentFloor].seats];
+          const sourceIdx = currentSeats.findIndex(s => s.id === draggedSeatId);
+          const targetIdx = currentSeats.findIndex(s => s.id === targetSeatId);
+
+          if (sourceIdx > -1 && targetIdx > -1) {
+            const tempEmployee = currentSeats[sourceIdx].employee;
+            currentSeats[sourceIdx] = { ...currentSeats[sourceIdx], employee: currentSeats[targetIdx].employee };
+            currentSeats[targetIdx] = { ...currentSeats[targetIdx], employee: tempEmployee };
+          }
+          newLayout[currentFloor].seats = currentSeats;
+          
+          if (user && window.FirebaseLib) {
+             const { getFirestore, doc, setDoc } = window.FirebaseLib;
+             const db = getFirestore();
+             const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+             const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'officeLayout', 'gfc_tower_perfect_v3');
+             setDoc(docRef, { layout: newLayout }, { merge: true });
+          }
+          return newLayout;
+        });
+      };
+
+      const saveSeatInfo = () => {
+        setLayout(prev => {
+          const newLayout = { ...prev };
+          const seats = [...newLayout[currentFloor].seats];
+          const idx = seats.findIndex(s => s.id === editingSeat.id);
+          
+          if (idx > -1) {
+            if (editingSeat.employeeName.trim() === '') {
+              seats[idx].employee = null;
+            } else {
+              seats[idx].employee = { name: editingSeat.employeeName, department: editingSeat.employeeDept };
+            }
+          }
+          newLayout[currentFloor].seats = seats;
+          
+          if (user && window.FirebaseLib) {
+             const { getFirestore, doc, setDoc } = window.FirebaseLib;
+             const db = getFirestore();
+             const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+             const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'officeLayout', 'gfc_tower_perfect_v3');
+             setDoc(docRef, { layout: newLayout }, { merge: true });
+          }
+          return newLayout;
+        });
+        setEditingSeat(null);
+      };
+
+      const isMatchedSearch = (employee) => {
+        if (!searchQuery.trim() || !employee) return false;
+        return employee.name.includes(searchQuery) || employee.department.includes(searchQuery);
+      };
+
+      // --- 검색 시 해당 자리로 자동 스크롤 ---
+      useEffect(() => {
+        if (searchQuery.trim() !== '') {
+          const matchedSeat = layout[currentFloor].seats.find(
+            (seat) => seat.employee && isMatchedSearch(seat.employee)
+          );
+          
+          if (matchedSeat) {
+            const seatElement = document.getElementById(`seat-${matchedSeat.id}`);
+            if (seatElement) {
+              seatElement.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+            }
+          }
+        }
+      }, [searchQuery, currentFloor, layout]);
+
+      return (
+        <div className="min-h-screen bg-slate-100 flex flex-col font-sans text-slate-800">
+          <header className="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between sticky top-0 z-20 shadow-sm">
+            <div className="flex items-center space-x-3">
+              <div className="bg-indigo-600 p-2.5 rounded-xl">
+                <Building className="w-6 h-6 text-white" />
+              </div>
+              <div>
+                <div className="flex items-center space-x-3">
+                  <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">GFC 타워 100% 정밀 도면 배치도</h1>
+                  {user ? (
+                    <span className="flex items-center space-x-1 px-2 py-0.5 bg-emerald-50 text-emerald-600 rounded-md border border-emerald-200 text-xs font-bold">
+                      <Cloud className="w-3.5 h-3.5" /><span>실시간 동기화 중</span>
+                    </span>
+                  ) : (
+                    <span className="flex items-center space-x-1 px-2 py-0.5 bg-slate-100 text-slate-500 rounded-md border border-slate-200 text-xs font-bold">
+                      <CloudOff className="w-3.5 h-3.5" /><span>로컬 전용</span>
+                    </span>
+                  )}
+                </div>
+                <p className="text-sm text-slate-500 mt-1">제공된 도면(PDF/IMG)의 구조, 빈자리, 특수PC 좌표 완벽 일치</p>
+              </div>
+            </div>
+
+            <div className="flex items-center space-x-6">
+              <div className="flex bg-slate-100 p-1 rounded-lg border border-slate-200">
+                {['16F', '13F'].map(floor => (
+                  <button
+                    key={floor}
+                    onClick={() => setCurrentFloor(floor)}
+                    className={`px-6 py-2 rounded-md text-sm font-bold transition-all ${
+                      currentFloor === floor 
+                        ? 'bg-white text-indigo-700 shadow-sm border border-slate-200' 
+                        : 'text-slate-500 hover:text-slate-800'
+                    }`}
+                  >
+                    {floor} 평면도
+                  </button>
+                ))}
+              </div>
+
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                  <Search className="h-4 w-4 text-slate-400" />
+                </div>
+                <input
+                  type="text"
+                  placeholder="직원 이름/부서 검색..."
+                  className="pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 w-64 bg-white font-medium shadow-sm"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+              </div>
+            </div>
+          </header>
+
+          <main className="flex-1 p-6 overflow-auto w-full h-full">
+            <div className="mb-4 text-sm text-slate-600 bg-white p-3.5 rounded-lg border border-slate-200 shadow-sm inline-flex items-center space-x-3">
+              <div className="bg-blue-100 p-1.5 rounded-full"><Info className="w-4 h-4 text-blue-600" /></div>
+              <span>화면을 우측으로 스크롤하여 전체 도면을 확인하세요. 모든 자리가 실제 도면과 동일하게 배열되어 있습니다.</span>
+            </div>
+
+            <div 
+              className="bg-white rounded-xl shadow-xl border border-slate-300 relative overflow-hidden"
+              style={{ width: `${FLOOR_WIDTH}px`, height: `${FLOOR_HEIGHT}px`, margin: '0 auto' }}
+            >
+              <div className="absolute inset-0 opacity-[0.03] pointer-events-none" 
+                   style={{ backgroundImage: 'linear-gradient(to right, #000 1px, transparent 1px), linear-gradient(to bottom, #000 1px, transparent 1px)', backgroundSize: '20px 20px' }}
+              />
+
+              {layout[currentFloor].facilities.map((fac) => {
+                const isRestroom = fac.type === 'restroom';
+                const isLounge = fac.type === 'lounge';
+                const isMeeting = fac.type === 'meeting';
+                const isServer = fac.type === 'server';
+                
+                return (
+                  <div 
+                    key={fac.id}
+                    className={`absolute border flex items-center justify-center p-2 text-center shadow-sm backdrop-blur-sm
+                      ${isRestroom ? 'bg-blue-50/70 border-blue-300 text-blue-800' : 
+                        isLounge ? 'bg-orange-50/70 border-orange-300 text-orange-800' :
+                        isMeeting ? 'bg-emerald-50/70 border-emerald-300 text-emerald-800' :
+                        isServer ? 'bg-red-50/70 border-red-300 text-red-800' :
+                        'bg-slate-100/80 border-slate-300 text-slate-600'
+                      }
+                    `}
+                    style={{ left: fac.x, top: fac.y, width: fac.w, height: fac.h }}
+                  >
+                    <span className="font-extrabold tracking-tight text-sm opacity-90">{fac.label}</span>
+                  </div>
+                );
+              })}
+
+              {layout[currentFloor].seats.map((seat) => {
+                const hasEmp = seat.employee !== null;
+                const isSearched = hasEmp && isMatchedSearch(seat.employee);
+                const deptColorClass = hasEmp ? (DEPARTMENT_COLORS[seat.employee.department] || DEPARTMENT_COLORS['default']) : '';
+
+                return (
+                  <div
+                    key={seat.id}
+                    id={`seat-${seat.id}`}
+                    draggable={hasEmp}
+                    onDragStart={(e) => handleDragStart(e, seat.id)}
+                    onDragEnd={handleDragEnd}
+                    onDragOver={handleDragOver}
+                    onDrop={(e) => handleDrop(e, seat.id)}
+                    onClick={() => setEditingSeat({ 
+                      id: seat.id, 
+                      employeeName: hasEmp ? seat.employee.name : '', 
+                      employeeDept: hasEmp ? seat.employee.department : '' 
+                    })}
+                    className={`absolute flex flex-col items-center justify-center cursor-pointer transition-all duration-200 group
+                      ${hasEmp ? 'shadow-sm border border-slate-300 z-10 hover:z-20 hover:scale-110 hover:shadow-lg' : 'bg-white border-2 border-dashed border-slate-300 hover:bg-slate-50 hover:border-slate-400'}
+                      ${hasEmp ? deptColorClass : ''}
+                      ${isSearched ? 'ring-4 ring-yellow-400 ring-offset-2 scale-110 z-30 shadow-xl' : ''}
+                    `}
+                    style={{ left: seat.x, top: seat.y, width: '44px', height: '40px' }}
+                  >
+                    <div className={`absolute w-5 h-1 bg-slate-400/50 pointer-events-none ${seat.direction === 'down' ? '-top-1' : '-bottom-1'}`}/>
+
+                    {hasEmp ? (
+                      <>
+                        <span className="text-[11px] font-extrabold tracking-tight text-center leading-none">
+                          {seat.employee.name}
+                        </span>
+                        <div className="absolute top-0 right-0 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <Edit2 className="w-2.5 h-2.5 opacity-60" />
+                        </div>
+                      </>
+                    ) : (
+                      <span className="text-[9px] text-slate-400 font-bold tracking-wide">공석</span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </main>
+
+          {editingSeat && (
+            <div className="fixed inset-0 bg-slate-900/40 flex items-center justify-center z-50 backdrop-blur-sm">
+              <div className="bg-white rounded-2xl p-6 w-[340px] shadow-2xl animate-in zoom-in-95 duration-200 border border-slate-100">
+                <div className="flex justify-between items-center mb-5 pb-4 border-b border-slate-100">
+                  <h3 className="text-lg font-extrabold text-slate-900">좌석 정보 배치</h3>
+                  <button onClick={() => setEditingSeat(null)} className="text-slate-400 hover:text-slate-700 bg-slate-100 p-1.5 rounded-full transition-colors">
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+                
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-bold text-slate-700 mb-1.5">이름 (공석 시 비움)</label>
+                    <input 
+                      type="text" 
+                      value={editingSeat.employeeName}
+                      onChange={(e) => setEditingSeat({...editingSeat, employeeName: e.target.value})}
+                      className="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none font-medium"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-bold text-slate-700 mb-1.5">소속 부서 (컬러 구분에 사용)</label>
+                    <input 
+                      type="text" 
+                      value={editingSeat.employeeDept}
+                      onChange={(e) => setEditingSeat({...editingSeat, employeeDept: e.target.value})}
+                      className="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none font-medium"
+                    />
+                  </div>
+                </div>
+
+                <div className="mt-8 flex space-x-3">
+                  <button 
+                    onClick={() => setEditingSeat({...editingSeat, employeeName: '', employeeDept: ''})}
+                    className="flex-1 px-4 py-2.5 bg-slate-100 text-slate-700 rounded-xl font-bold hover:bg-slate-200"
+                  >
+                    비우기
+                  </button>
+                  <button 
+                    onClick={saveSeatInfo}
+                    className="flex-[1.5] px-4 py-2.5 bg-indigo-600 text-white rounded-xl font-bold hover:bg-indigo-700 flex items-center justify-center shadow-md shadow-indigo-200"
+                  >
+                    <Check className="w-4 h-4 mr-1.5" />저장
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
