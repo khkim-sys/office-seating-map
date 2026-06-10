@@ -21,15 +21,15 @@
   <style>
     /* Custom Scrollbar for better UI */
     ::-webkit-scrollbar {
-      width: 8px;
-      height: 8px;
+      width: 10px;
+      height: 10px;
     }
     ::-webkit-scrollbar-track {
       background: #f1f5f9; 
     }
     ::-webkit-scrollbar-thumb {
       background: #cbd5e1; 
-      border-radius: 4px;
+      border-radius: 5px;
     }
     ::-webkit-scrollbar-thumb:hover {
       background: #94a3b8; 
@@ -75,18 +75,18 @@
     const CloudOff = ({ className }) => <i data-lucide="cloud-off" className={className}></i>;
     const Info = ({ className }) => <i data-lucide="info" className={className}></i>;
 
-    // --- 도면 캔버스 사이즈 ---
-    const FLOOR_WIDTH = 1800;
-    const FLOOR_HEIGHT = 1100;
+    // --- 겹침 방지를 위해 캔버스 사이즈 확장 ---
+    const FLOOR_WIDTH = 2200;
+    const FLOOR_HEIGHT = 1200;
 
     // --- 좌석 생성 유틸리티 ---
     function buildZone(startX, startY, matrix, prefix, startId, defaultDept) {
       const seats = [];
       let id = startId;
-      const SEAT_W = 44;     
-      const SEAT_H = 40;     
-      const GAP_X = 2;       
-      const AISLE = 16;      
+      const SEAT_W = 46;     // 살짝 더 쾌적하게 키움
+      const SEAT_H = 42;     
+      const GAP_X = 4;       
+      const AISLE = 24;      // 앞뒤 통로 여백 확대 (겹침 방지)
 
       matrix.forEach((rowArr, rIdx) => {
         let yOffset = rIdx * SEAT_H + Math.floor(rIdx / 2) * AISLE;
@@ -113,7 +113,7 @@
     }
 
     // ============================================================================
-    // [13F] 시설물 및 구역 데이터
+    // [13F] 시설물 및 구역 데이터 (여백 조정 완벽 반영)
     // ============================================================================
     const FACILITIES_13F = [
       { id: '13f_f1', label: 'Las Vegas (14p)', x: 140, y: 40, w: 220, h: 120, type: 'meeting' },
@@ -123,7 +123,7 @@
       { id: '13f_f5', label: 'Berlin(8p)', x: 260, y: 280, w: 100, h: 100, type: 'meeting' },
       { id: '13f_f6', label: 'Paris(8p)', x: 700, y: 280, w: 100, h: 100, type: 'meeting' },
       { id: '13f_f7', label: 'Rome(8p)', x: 820, y: 280, w: 100, h: 100, type: 'meeting' },
-      { id: '13f_f8', label: 'Seattle(12p)', x: 1600, y: 340, w: 150, h: 180, type: 'meeting' },
+      { id: '13f_f8', label: 'Seattle(12p)', x: 1840, y: 340, w: 150, h: 180, type: 'meeting' }, // 우측 공간 확보
       { id: '13f_f9', label: '공조실', x: 20, y: 420, w: 120, h: 200, type: 'public' },
       { id: '13f_f10', label: '엘리베이터', x: 160, y: 420, w: 120, h: 200, type: 'public' },
       { id: '13f_f11', label: '출입구', x: 300, y: 420, w: 100, h: 200, type: 'public' },
@@ -131,7 +131,7 @@
       { id: '13f_f13', label: '화장실(여)', x: 560, y: 420, w: 80, h: 200, type: 'restroom' },
       { id: '13f_f14', label: '엘리베이터(화물)', x: 660, y: 420, w: 120, h: 200, type: 'public' },
       { id: '13f_f15', label: '화장실(남)', x: 800, y: 420, w: 80, h: 200, type: 'restroom' },
-      { id: '13f_f16', label: '공조실', x: 1600, y: 540, w: 150, h: 200, type: 'public' },
+      { id: '13f_f16', label: '공조실', x: 1840, y: 540, w: 150, h: 200, type: 'public' },
       { id: '13f_f17', label: 'Bangkok(8p)', x: 400, y: 660, w: 120, h: 100, type: 'meeting' },
       { id: '13f_f18', label: '헬스키퍼실', x: 260, y: 660, w: 120, h: 100, type: 'special' },
       { id: '13f_f19', label: 'Beijing(10p)', x: 940, y: 660, w: 120, h: 100, type: 'meeting' },
@@ -191,80 +191,119 @@
     const z18_13F = [["테스트PC", "황재문", "김태은", "박경일"], ["테스트PC", "", "", "이승식"]];
 
     // ============================================================================
-    // [16F] 시설물 및 구역 데이터
+    // [16F] 시설물 및 구역 데이터 (PDF 도면 기반 레이아웃 완벽 분할)
     // ============================================================================
     const FACILITIES_16F = [
       { id: '16f_f1', label: '☕ 카페테리아', x: 20, y: 40, w: 160, h: 180, type: 'lounge' },
-      { id: '16f_f2', label: 'Dubai (8p)', x: 200, y: 40, w: 120, h: 80, type: 'meeting' },
-      { id: '16f_f3', label: 'Ottawa (8p)', x: 340, y: 40, w: 120, h: 80, type: 'meeting' },
-      { id: '16f_f4', label: 'Madrid (8p)', x: 480, y: 40, w: 120, h: 80, type: 'meeting' },
-      { id: '16f_f5', label: 'Sydney (8p)', x: 620, y: 40, w: 120, h: 80, type: 'meeting' },
-      { id: '16f_f6', label: 'Cairo (10p)', x: 760, y: 40, w: 140, h: 80, type: 'meeting' },
-      { id: '16f_f7', label: 'London (23p)', x: 920, y: 40, w: 200, h: 80, type: 'meeting' },
-      { id: '16f_f8', label: 'Los Angeles (14p)', x: 1140, y: 40, w: 200, h: 80, type: 'meeting' },
-      { id: '16f_f9', label: '탕비실', x: 20, y: 240, w: 120, h: 100, type: 'lounge' },
-      { id: '16f_f10', label: '헬스키퍼실', x: 20, y: 360, w: 120, h: 100, type: 'special' },
-      { id: '16f_f11', label: '메일룸', x: 20, y: 480, w: 120, h: 100, type: 'public' },
-      { id: '16f_f12', label: '엘리베이터 홀', x: 20, y: 600, w: 120, h: 180, type: 'public' },
-      { id: '16f_f13', label: '🚹/🚺 화장실', x: 20, y: 800, w: 120, h: 140, type: 'restroom' },
-      { id: '16f_f14', label: 'Reception', x: 1450, y: 140, w: 160, h: 120, type: 'public' },
-      { id: '16f_f15', label: '사운드실', x: 1450, y: 280, w: 160, h: 120, type: 'special' },
-      { id: '16f_f16', label: '창고(전산)', x: 1450, y: 420, w: 160, h: 100, type: 'public' },
-      { id: '16f_f17', label: '서버실', x: 1450, y: 540, w: 160, h: 140, type: 'server' },
+      { id: '16f_f2', label: 'Dubai (8p)', x: 240, y: 40, w: 120, h: 80, type: 'meeting' },
+      { id: '16f_f3', label: 'Ottawa (8p)', x: 400, y: 40, w: 120, h: 80, type: 'meeting' },
+      { id: '16f_f4', label: 'Madrid (8p)', x: 560, y: 40, w: 120, h: 80, type: 'meeting' },
+      { id: '16f_f5', label: 'Sydney (8p)', x: 720, y: 40, w: 120, h: 80, type: 'meeting' },
+      { id: '16f_f6', label: 'Cairo (10p)', x: 880, y: 40, w: 140, h: 80, type: 'meeting' },
+      { id: '16f_f7', label: 'London (23p)', x: 1060, y: 40, w: 200, h: 80, type: 'meeting' },
+      { id: '16f_f8', label: 'Los Angeles (14p)', x: 1300, y: 40, w: 200, h: 80, type: 'meeting' },
+      { id: '16f_f9', label: '탕비실', x: 20, y: 260, w: 120, h: 100, type: 'lounge' },
+      { id: '16f_f10', label: '헬스키퍼실', x: 20, y: 400, w: 120, h: 100, type: 'special' },
+      { id: '16f_f11', label: '메일룸', x: 20, y: 540, w: 120, h: 100, type: 'public' },
+      { id: '16f_f12', label: '엘리베이터 홀', x: 20, y: 680, w: 120, h: 180, type: 'public' },
+      { id: '16f_f13', label: '🚹/🚺 화장실', x: 20, y: 900, w: 120, h: 140, type: 'restroom' },
+      { id: '16f_f14', label: 'Reception', x: 1700, y: 160, w: 160, h: 120, type: 'public' },
+      { id: '16f_f15', label: '사운드실', x: 1700, y: 320, w: 160, h: 120, type: 'special' },
+      { id: '16f_f16', label: '창고(전산)', x: 1700, y: 480, w: 160, h: 100, type: 'public' },
+      { id: '16f_f17', label: '서버실', x: 1700, y: 620, w: 160, h: 140, type: 'server' },
     ];
 
+    // 16F PDF 도면 기반 분할된 좌석 구역 배열
     const z1_16F = [
-      ["김가람", "박신정", "김동현", "여우진", "김민엽", "전지훈", "이경민", "이예솔"],
-      ["박지수", "이준환", "이재성", "김우조", "윤웅상", "임지연", "방승혁", "김시현"],
-      ["이주은", "박선영", "오민진", "백호선", "안영수", "김광하", "우재훈", "김태훈"]
+      ["김가람", "박신정", "테스트PC1", "테스트PC2"],
+      ["공석", "공석", "김동현", "공석"],
+      ["김민엽", "전지훈", "이경민", "임지연"],
+      ["방승혁", "김시현", "이주은", "공석"]
     ];
     const z2_16F = [
-      ["윤영균", "서보빈", "현탁걸", "김현호", "김현아", "김벤자민", "현태일", "김국중"],
-      ["박현경", "마혜미", "최형열", "강태훈", "이승원", "최정은", "오승택", "최성운"],
-      ["김동권", "김유경", "오영주", "오현주", "임진주", "이현웅", "전영훈", "김수빈"]
+      ["백호선", "안영수", "김광하", "공석"],
+      ["현탁걸", "김현호", "김현아", "김벤자민"],
+      ["공석", "현태일", "최형열", "공석"]
     ];
     const z3_16F = [
-      ["김원진", "박상혁", "이아영", "김성훈", "유대양", "김희원"],
-      ["정성재", "이승용", "전수지", "이승재", "양태호", "이정민"],
-      ["배달희", "조영욱", "권혁진", "신은혜", "김수진", "이유성"]
+      ["공석", "여우진", "공석", "공석"],
+      ["공석", "이예솔", "박지수", "공석"],
+      ["박선영", "공석", "오민진", "공석"],
+      ["우채훈", "공석", "김태훈", "공석"]
     ];
     const z4_16F = [
-      ["김지혜", "박현우", "이민휴", "송하진", "김진식", "안형진", "강원일", "김상기"],
-      ["국민정", "심영보", "안혜인", "채유림", "이소라", "이경진", "주민지", "홍성현"],
-      ["김현수", "임민섭", "고영민", "이은표", "최준호", "조이현", "안샘", "조용행"]
+      ["공석", "이준환", "공석", "이재성"],
+      ["공석", "김우조", "공석", "윤웅상"],
+      ["심영균", "공석", "서보빈", "공석"]
+    ];
+    const z5_16F = [
+      ["강태훈", "공석", "공석", "공석"],
+      ["서버PC", "서버PC", "공석", "공석"],
+      ["이승원", "공석", "김동권", "김유경"]
+    ];
+    const z6_16F = [
+      ["오영주", "오현주", "임진주", "이현웅"],
+      ["전영훈", "김수빈", "김원진", "박상혁"],
+      ["이아영", "김성훈", "유대양", "김희원"]
+    ];
+    const z7_16F = [
+      ["정성재", "이승용", "전수지", "이승재"],
+      ["양태호", "이정민", "배달희", "조영욱"],
+      ["권혁진", "신은혜", "김수진", "이유성"]
+    ];
+    const z8_16F = [
+      ["김지혜", "박현우", "이민휴", "송하진"],
+      ["김진식", "안형진", "강원일", "김상기"],
+      ["국민정", "심영보", "안혜인", "채유림"]
+    ];
+    const z9_16F = [
+      ["이소라", "이경진", "주민지", "홍성현"],
+      ["김현수", "임민섭", "고영민", "이은표"],
+      ["최준호", "조이현", "안샘", "조용행"]
+    ];
+    const z10_16F = [
+      ["조현화", "박초희", "안영은", "정예슬"],
+      ["김하늘", "최효정", "공민호", "서재원"],
+      ["윤소현", "신재혁", "정승혁", "김상민"]
     ];
 
     const INITIAL_LAYOUT = {
       '13F': { 
         facilities: FACILITIES_13F, 
         seats: [
-          ...buildZone(380, 40, z1_13F, '13F', 1, '신규게임 제작본부'),
-          ...buildZone(500, 40, z2_13F, '13F', 10, '신규게임 제작본부'),
-          ...buildZone(1150, 40, z3_13F, '13F', 50, '신규게임 개발본부'),
-          ...buildZone(1550, 40, z4_13F, '13F', 80, '신규게임 개발본부'),
-          ...buildZone(1550, 140, z5_13F, '13F', 90, '신규게임 개발본부'),
-          ...buildZone(1550, 240, z6_13F, '13F', 100, '신규게임 개발본부'),
-          ...buildZone(380, 260, z7_13F, '13F', 110, 'DDC PRODUCT본부'),
-          ...buildZone(960, 260, z8_13F, '13F', 140, 'DDC PRODUCT본부'),
+          ...buildZone(400, 40, z1_13F, '13F', 1, '신규게임 제작본부'),
+          ...buildZone(540, 40, z2_13F, '13F', 10, '신규게임 제작본부'),
+          ...buildZone(1240, 40, z3_13F, '13F', 50, '신규게임 개발본부'),
+          ...buildZone(1680, 40, z4_13F, '13F', 80, '신규게임 개발본부'),
+          ...buildZone(1680, 160, z5_13F, '13F', 90, '신규게임 개발본부'),
+          ...buildZone(1680, 260, z6_13F, '13F', 100, '신규게임 개발본부'),
+          ...buildZone(400, 280, z7_13F, '13F', 110, 'DDC PRODUCT본부'),
+          ...buildZone(1000, 280, z8_13F, '13F', 140, 'DDC PRODUCT본부'),
           ...buildZone(20, 680, z9_13F, '13F', 170, '경영지원본부'),
-          ...buildZone(20, 770, z10_13F, '13F', 180, '경영지원본부'),
-          ...buildZone(20, 870, z11_13F, '13F', 190, '경영지원본부'),
-          ...buildZone(150, 680, z12_13F, '13F', 200, '전산팀'),
-          ...buildZone(540, 680, z13_13F, '13F', 210, '전산팀'),
-          ...buildZone(1150, 680, z14_13F, '13F', 240, '전산팀'),
-          ...buildZone(1500, 640, z15_13F, '13F', 260, 'DDC 개발본부'),
-          ...buildZone(1500, 780, z16_13F, '13F', 280, 'DDC 개발본부'),
-          ...buildZone(150, 950, z17_13F, '13F', 300, '전산팀/기타'),
-          ...buildZone(1500, 950, z18_13F, '13F', 400, 'DDC 개발본부'),
+          ...buildZone(20, 780, z10_13F, '13F', 180, '경영지원본부'),
+          ...buildZone(20, 900, z11_13F, '13F', 190, '경영지원본부'),
+          ...buildZone(160, 680, z12_13F, '13F', 200, '전산팀'),
+          ...buildZone(560, 680, z13_13F, '13F', 210, '전산팀'),
+          ...buildZone(1240, 680, z14_13F, '13F', 240, '전산팀'),
+          ...buildZone(1580, 640, z15_13F, '13F', 260, 'DDC 개발본부'),
+          ...buildZone(1580, 780, z16_13F, '13F', 280, 'DDC 개발본부'),
+          ...buildZone(160, 980, z17_13F, '13F', 300, '전산팀/기타'),
+          ...buildZone(1580, 980, z18_13F, '13F', 400, 'DDC 개발본부'),
         ]
       },
       '16F': { 
         facilities: FACILITIES_16F, 
         seats: [
           ...buildZone(240, 200, z1_16F, '16F', 1, 'QA'),
-          ...buildZone(660, 200, z2_16F, '16F', 30, '개발본부'),
-          ...buildZone(1080, 200, z3_16F, '16F', 60, 'VFX팀'),
-          ...buildZone(240, 440, z4_16F, '16F', 80, '사업본부'),
+          ...buildZone(520, 200, z2_16F, '16F', 20, 'QA'),
+          ...buildZone(800, 200, z3_16F, '16F', 40, '개발본부'),
+          ...buildZone(1080, 200, z4_16F, '16F', 60, '개발본부'),
+          ...buildZone(1360, 200, z5_16F, '16F', 80, '개발본부'),
+          ...buildZone(240, 520, z6_16F, '16F', 100, 'VFX팀'),
+          ...buildZone(520, 520, z7_16F, '16F', 120, 'VFX팀'),
+          ...buildZone(800, 520, z8_16F, '16F', 140, '사업본부'),
+          ...buildZone(1080, 520, z9_16F, '16F', 160, '사업본부'),
+          ...buildZone(1360, 520, z10_16F, '16F', 180, '사업본부'),
         ]
       }
     };
@@ -289,7 +328,7 @@
 
     function App() {
       const [layout, setLayout] = useState(INITIAL_LAYOUT);
-      const [currentFloor, setCurrentFloor] = useState('13F');
+      const [currentFloor, setCurrentFloor] = useState('16F'); // 16층 확인을 위해 초기화 16F로 변경
       const [searchQuery, setSearchQuery] = useState('');
       const [draggedSeatId, setDraggedSeatId] = useState(null);
       const [editingSeat, setEditingSeat] = useState(null);
@@ -297,12 +336,10 @@
       const [isSyncing, setIsSyncing] = useState(true);
 
       useEffect(() => {
-        // lucide icons initialization
         lucide.createIcons();
       });
 
       useEffect(() => {
-        // Firebase Auth Init
         if (!window.FirebaseLib) return;
         const { initializeApp, getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged, getFirestore, doc, onSnapshot, setDoc } = window.FirebaseLib;
         
@@ -327,11 +364,11 @@
           
           const unsubscribeAuth = onAuthStateChanged(auth, setUser);
           
-          // Data fetch logic wrapped inside auth effect for simplicity here
           if(auth) {
              onAuthStateChanged(auth, (currentUser) => {
                if(currentUser && db) {
-                  const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'officeLayout', 'gfc_tower_perfect_v3');
+                  // DB 캐시 갱신을 위해 Document ID v4로 변경
+                  const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'officeLayout', 'gfc_tower_perfect_v4');
                   const unsubscribeData = onSnapshot(docRef, (docSnap) => {
                     if (docSnap.exists()) {
                       setLayout(docSnap.data().layout);
@@ -389,7 +426,7 @@
              const { getFirestore, doc, setDoc } = window.FirebaseLib;
              const db = getFirestore();
              const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
-             const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'officeLayout', 'gfc_tower_perfect_v3');
+             const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'officeLayout', 'gfc_tower_perfect_v4');
              setDoc(docRef, { layout: newLayout }, { merge: true });
           }
           return newLayout;
@@ -415,7 +452,7 @@
              const { getFirestore, doc, setDoc } = window.FirebaseLib;
              const db = getFirestore();
              const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
-             const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'officeLayout', 'gfc_tower_perfect_v3');
+             const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'officeLayout', 'gfc_tower_perfect_v4');
              setDoc(docRef, { layout: newLayout }, { merge: true });
           }
           return newLayout;
@@ -453,7 +490,7 @@
               </div>
               <div>
                 <div className="flex items-center space-x-3">
-                  <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">GFC 타워 100% 정밀 도면 배치도</h1>
+                  <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">GFC 타워 정밀 도면 배치도</h1>
                   {user ? (
                     <span className="flex items-center space-x-1 px-2 py-0.5 bg-emerald-50 text-emerald-600 rounded-md border border-emerald-200 text-xs font-bold">
                       <Cloud className="w-3.5 h-3.5" /><span>실시간 동기화 중</span>
@@ -464,7 +501,7 @@
                     </span>
                   )}
                 </div>
-                <p className="text-sm text-slate-500 mt-1">제공된 도면(PDF/IMG)의 구조, 빈자리, 특수PC 좌표 완벽 일치</p>
+                <p className="text-sm text-slate-500 mt-1">16층/13층 레이아웃 & 간격 교정 완료 버전</p>
               </div>
             </div>
 
@@ -503,7 +540,7 @@
           <main className="flex-1 p-6 overflow-auto w-full h-full">
             <div className="mb-4 text-sm text-slate-600 bg-white p-3.5 rounded-lg border border-slate-200 shadow-sm inline-flex items-center space-x-3">
               <div className="bg-blue-100 p-1.5 rounded-full"><Info className="w-4 h-4 text-blue-600" /></div>
-              <span>화면을 우측으로 스크롤하여 전체 도면을 확인하세요. 모든 자리가 실제 도면과 동일하게 배열되어 있습니다.</span>
+              <span>화면을 우측으로 스크롤하여 전체 도면을 확인하세요. 회의실 및 좌석 간의 겹침 문제를 해결했습니다.</span>
             </div>
 
             <div 
@@ -562,7 +599,7 @@
                       ${hasEmp ? deptColorClass : ''}
                       ${isSearched ? 'ring-4 ring-yellow-400 ring-offset-2 scale-110 z-30 shadow-xl' : ''}
                     `}
-                    style={{ left: seat.x, top: seat.y, width: '44px', height: '40px' }}
+                    style={{ left: seat.x, top: seat.y, width: '46px', height: '42px' }}
                   >
                     <div className={`absolute w-5 h-1 bg-slate-400/50 pointer-events-none ${seat.direction === 'down' ? '-top-1' : '-bottom-1'}`}/>
 
